@@ -86,6 +86,8 @@ jobs:
           platforms: ${{ steps.plat.outputs.docker_platform }}
           push: true
           build-args: VITE_GENBI_MENU_ENABLED=${{ github.event.inputs.enable_genbi_menu }}
+          provenance: false
+          sbom: false
           tags: |
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ env.BRANCH_NAME }}${{ steps.plat.outputs.tag_suffix }}
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ env.BRANCH_NAME }}${{ steps.plat.outputs.tag_suffix }}-${{ steps.current-date.outputs.date }}
