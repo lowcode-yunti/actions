@@ -2,6 +2,15 @@ name: yimu-DEV-frontend-tiga-case-cython
 
 on:
   workflow_dispatch:
+    inputs:
+      enable_genbi_menu:
+        description: '是否开启 GENBI 菜单 (true显示/false隐藏)'
+        required: true
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+        default: 'false'
 
 env:
   DOCKER_IMAGE: cloudladder_public/tiga-case
@@ -48,7 +57,7 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          build-args: VITE_GENBI_MENU_ENABLED=false
+          build-args: VITE_GENBI_MENU_ENABLED=${{ github.event.inputs.enable_genbi_menu }}
           tags: |
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ env.BRANCH_NAME }}
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ env.BRANCH_NAME }}-${{ steps.current-date.outputs.date }}
