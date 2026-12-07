@@ -100,3 +100,29 @@ jobs:
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ steps.params.outputs.tag }}-${{ steps.params.outputs.suffix }}-${{ steps.current-date.outputs.date }}
             ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-frontend:${{ steps.get-sha.outputs.sha }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Summary
+        run: |
+          set -euo pipefail
+          IMAGE="${DOCKER_REGISTRY}/${DOCKER_IMAGE}-frontend"
+          TAG="${{ steps.params.outputs.tag }}"
+          SUFFIX="${{ steps.params.outputs.suffix }}"
+          DATE="${{ steps.current-date.outputs.date }}"
+          SHA="${{ steps.get-sha.outputs.sha }}"
+          {
+            echo "## tiga-case-frontend"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "|---|---|"
+            echo "| 分支 | \`${{ steps.params.outputs.branch }}\` |"
+            echo "| 架构 | \`${{ steps.params.outputs.platform }}\` |"
+            echo "| Commit | \`${SHA}\` |"
+            echo ""
+            echo "### 推送的镜像"
+            echo ""
+            echo "\`\`\`"
+            echo "${IMAGE}:${TAG}-${SUFFIX}"
+            echo "${IMAGE}:${TAG}-${SUFFIX}-${DATE}"
+            echo "${IMAGE}:${SHA}"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
