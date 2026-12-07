@@ -1,0 +1,102 @@
+name: tiga-case-backend-cython
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "目标架构"
+        type: choice
+        options:
+          - linux/arm64
+          - linux/amd64
+        default: linux/arm64
+      branch:
+        description: "构建分支"
+        type: string
+        required: true
+        default: yimu-dev
+      image_tag:
+        description: "镜像 tag（留空用分支名）"
+        type: string
+        default: ""
+
+env:
+  DOCKER_IMAGE: deploy_image/tiga-case
+  REPOSITORY: 'lowcode-yunti/tiga-case'
+  DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY_SHANGHAI }}
+  DOCKER_USERNAME: ${{ vars.DOCKER_USERNAME }}
+
+jobs:
+  build-and-push:
+    # arm64 用原生 ARM runner，避免 QEMU；amd64 用普通 x86 runner
+    runs-on: ${{ github.event.inputs.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    steps:
+      - name: 解析构建参数
+        id: params
+        run: |
+          set -euo pipefail
+          BRANCH="${{ github.event.inputs.branch }}"
+          TAG="${{ github.event.inputs.image_tag }}"
+          PLATFORM="${{ github.event.inputs.platform }}"
+          [ -n "${TAG}" ] || TAG="${BRANCH}"
+
+          case "${PLATFORM}" in
+            linux/arm64) SUFFIX=arm64; CACHE_SCOPE=tiga-be-cython-arm64 ;;
+            linux/amd64) SUFFIX=amd64; CACHE_SCOPE=tiga-be-cython-amd64 ;;
+            *) echo "不支持的 platform: ${PLATFORM}" >&2; exit 1 ;;
+          esac
+
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "platform=${PLATFORM}" >> "$GITHUB_OUTPUT"
+          echo "suffix=${SUFFIX}" >> "$GITHUB_OUTPUT"
+          echo "cache_scope=${CACHE_SCOPE}" >> "$GITHUB_OUTPUT"
+          echo "构建参数: branch=${BRANCH} tag=${TAG} platform=${PLATFORM}"
+
+      - name: Checkout the repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPOSITORY }}
+          ref: ${{ steps.params.outputs.branch }}
+          token: ${{ secrets.ACTION_TOKEN }}
+
+      - name: Get the latest commit SHA of the repository
+        id: get-sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Get current date
+        id: current-date
+        run: echo "date=$(TZ=Asia/Shanghai date +'%Y-%m-%d-%H-%M-%S')" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.DOCKER_REGISTRY }}
+          username: ${{ env.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Extract metadata for Docker
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKER_IMAGE }}
+
+      - name: Build and push backend Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile.cython
+          platforms: ${{ steps.params.outputs.platform }}
+          push: true
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=${{ steps.params.outputs.cache_scope }}
+          cache-to: type=gha,mode=max,scope=${{ steps.params.outputs.cache_scope }}
+          tags: |
+            ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-backend:${{ steps.params.outputs.tag }}-${{ steps.params.outputs.suffix }}
+            ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-backend:${{ steps.params.outputs.tag }}-${{ steps.params.outputs.suffix }}-${{ steps.current-date.outputs.date }}
+            ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_IMAGE }}-backend:${{ steps.get-sha.outputs.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
