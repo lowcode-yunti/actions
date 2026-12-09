@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKER_IMAGE: deploy_image/sandbox
+  DOCKER_IMAGE: cloudladder_public/sandbox
   REPOSITORY: 'lowcode-yunti/sandbox_v1'
   BRANCH_PROD: main
   DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY_SHANGHAI }}
