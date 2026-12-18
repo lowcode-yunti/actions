@@ -19,9 +19,16 @@ on:
         description: "镜像 tag（留空用分支名）"
         type: string
         default: ""
+      image_namespace:
+        description: "推送的镜像命名空间"
+        type: choice
+        options:
+          - deploy_image
+          - cloudladder_public
+        default: deploy_image
 
 env:
-  DOCKER_IMAGE: deploy_image/tiga-case
+  DOCKER_IMAGE: ${{ github.event.inputs.image_namespace || 'deploy_image' }}/tiga-case
   REPOSITORY: 'lowcode-yunti/tiga-case'
   DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY_SHANGHAI }}
   DOCKER_USERNAME: ${{ vars.DOCKER_USERNAME }}
@@ -116,6 +123,7 @@ jobs:
             echo "|---|---|"
             echo "| 分支 | \`${{ steps.params.outputs.branch }}\` |"
             echo "| 架构 | \`${{ steps.params.outputs.platform }}\` |"
+            echo "| 命名空间 | \`${DOCKER_IMAGE%/*}\` |"
             echo "| Commit | \`${SHA}\` |"
             echo ""
             echo "### 推送的镜像"
