@@ -26,6 +26,13 @@ on:
           - deploy_image
           - cloudladder_public
         default: deploy_image
+      enable_genbi_menu:
+        description: "是否开启 GENBI 菜单（true 显示 / false 隐藏）"
+        type: choice
+        options:
+          - "false"
+          - "true"
+        default: "false"
 
 env:
   DOCKER_IMAGE: ${{ github.event.inputs.image_namespace || 'deploy_image' }}/tiga-case
@@ -98,6 +105,8 @@ jobs:
           file: ./frontend/Dockerfile
           platforms: ${{ steps.params.outputs.platform }}
           push: true
+          build-args: |
+            VITE_GENBI_MENU_ENABLED=${{ github.event.inputs.enable_genbi_menu }}
           provenance: false
           sbom: false
           cache-from: type=gha,scope=${{ steps.params.outputs.cache_scope }}
@@ -124,6 +133,7 @@ jobs:
             echo "| 分支 | \`${{ steps.params.outputs.branch }}\` |"
             echo "| 架构 | \`${{ steps.params.outputs.platform }}\` |"
             echo "| 命名空间 | \`${DOCKER_IMAGE%/*}\` |"
+            echo "| GENBI 菜单 | \`${{ github.event.inputs.enable_genbi_menu }}\` |"
             echo "| Commit | \`${SHA}\` |"
             echo ""
             echo "### 推送的镜像"
